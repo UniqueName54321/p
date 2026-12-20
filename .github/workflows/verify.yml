@@ -1,0 +1,36 @@
+name: Verify mathematical proofs
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify with Coq 8.16
+        run: |
+          docker run --rm \
+            -v "$PWD:/proofs:ro" \
+            coqorg/coq:8.16.1 \
+            bash -lc '
+              set -e
+              coqc --version
+
+              opam repo add rocq-released \
+                https://rocq-prover.org/opam/released
+
+              opam install -y -j 2 \
+                coq-library-complexity.1.0+8.16
+
+              cd /tmp
+              cp /proofs/phase2.v .
+              opam exec -- coqc phase2.v
+            '
